@@ -1,0 +1,36 @@
+<!doctype html>
+<html lang="id"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Smart Soil Monitoring</title>
+<style>
+:root{color-scheme:light;--bg:#eef1ea;--ink:#24190f;--Kering:#8a5a14;--Normal:#356b32;--Basah:#1f6178}
+body{margin:0 auto;max-width:640px;padding:24px;background:var(--bg);color:var(--ink);font-family:Verdana,sans-serif}
+h1{font:600 1.6rem Georgia,serif}
+#now{border-radius:12px;padding:24px;color:#fff;background:#5c4632}
+#now b{display:block;font-size:4rem}
+table{width:100%;border-collapse:collapse;margin-top:24px}
+td,th{text-align:left;padding:8px 4px;border-bottom:1px solid #c9cfc0;font-size:.85rem}
+</style></head><body>
+<h1>Smart Soil Monitoring</h1>
+<div id="now">Memuat data…</div>
+<table><thead><tr><th>Waktu</th><th>Alat</th><th>Kelembapan</th><th>Status</th></tr></thead><tbody id="rows"></tbody></table>
+<script>
+const el = (tag, text) => Object.assign(document.createElement(tag), { textContent: text });
+const time = r => new Date(r.created_at).toLocaleString("id-ID");
+async function load() {
+  const now = document.getElementById("now");
+  try {
+    const json = await (await fetch("/api/sensor-data")).json();
+    if (!json.success) throw new Error(json.detail);
+    const d = json.data[0];
+    if (!d) { now.textContent = "Belum ada data. Kirim data tes dulu."; return; }
+    now.style.background = `var(--${d.status})`;
+    now.replaceChildren(el("b", d.moisture + "%"), el("span", `Tanah ${d.status.toLowerCase()}, alat ${d.device_id}, ${time(d)}`));
+    document.getElementById("rows").replaceChildren(...json.data.map(r => {
+      const tr = el("tr", "");
+      tr.append(...[time(r), r.device_id, r.moisture + "%", r.status].map(v => el("td", v)));
+      return tr;
+    }));
+  } catch (e) { now.textContent = "Gagal memuat: " + e.message; }
+}
+load(); setInterval(load, 5000);
+</script></body></html>
